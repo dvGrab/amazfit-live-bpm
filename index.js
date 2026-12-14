@@ -75,43 +75,43 @@ function ask(rl, question) {
 async function runSetupWizard() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
-    console.log("\n=== Amazfit GTR 3 Pro – Ersteinrichtung ===");
-    console.log("1) Auth-Key automatisch ueber Zepp-Konto abrufen (E-Mail & Passwort)");
-    console.log("2) 32-stelligen Hex Auth-Key manuell eingeben");
-    const choice = (await ask(rl, "\nAuswahl [1/2]: ")).trim();
+    console.log("\n=== Amazfit GTR 3 Pro – First-Time Setup ===");
+    console.log("1) Fetch Auth Key automatically from Zepp account (email & password)");
+    console.log("2) Enter 32-character hex Auth Key manually");
+    const choice = (await ask(rl, "\nSelect [1/2]: ")).trim();
 
     if (choice === "1") {
-      const email = (await ask(rl, "Zepp E-Mail: ")).trim();
-      const password = (await ask(rl, "Zepp Passwort: ")).trim();
-      console.log("\nRufe Geraete von Zepp ab...");
+      const email = (await ask(rl, "Zepp Email: ")).trim();
+      const password = (await ask(rl, "Zepp Password: ")).trim();
+      console.log("\nFetching linked devices from Zepp...");
       const devices = await fetchZeppDevices(email, password);
       if (devices.length === 0) {
-        throw new Error("Keine verknuepften Uhren im Zepp-Konto gefunden.");
+        throw new Error("No linked watches found in your Zepp account.");
       }
       let picked = devices.find((d) => d.active && d.authKey) || devices[0];
       if (devices.length > 1) {
-        console.log("\nGefundene Geraete:");
+        console.log("\nFound devices:");
         devices.forEach((d, idx) => {
-          console.log(`  [${idx}] MAC=${d.mac}  Aktiv=${d.active ? "Ja" : "Nein"}  Key=${d.authKey || "-"}`);
+          console.log(`  [${idx}] MAC=${d.mac}  Active=${d.active ? "Yes" : "No"}  Key=${d.authKey || "-"}`);
         });
-        const sel = (await ask(rl, "Welches Geraet verwenden? [0]: ")).trim();
+        const sel = (await ask(rl, "Which device do you want to use? [0]: ")).trim();
         const idx = sel === "" ? 0 : Number(sel);
         if (devices[idx]) picked = devices[idx];
       }
       if (!picked.authKey || picked.authKey.length !== 32) {
-        throw new Error("Kein gueltiger 32-stelliger Auth-Key fuer dieses Geraet erhalten.");
+        throw new Error("No valid 32-character Auth Key found for this device.");
       }
       fs.writeFileSync(AUTH_FILE, picked.authKey + "\n", "utf8");
-      console.log(`\nAuth-Key gespeichert in: ${AUTH_FILE}`);
+      console.log(`\nAuth Key saved to: ${AUTH_FILE}`);
       return Buffer.from(picked.authKey, "hex");
     }
 
-    const manual = (await ask(rl, "32-stelliger Hex Auth-Key: ")).trim().replace(/^0x/i, "");
+    const manual = (await ask(rl, "32-character hex Auth Key: ")).trim().replace(/^0x/i, "");
     if (!/^[0-9a-fA-F]{32}$/.test(manual)) {
-      throw new Error("Ungueltiger Auth-Key (es werden genau 32 Hex-Zeichen benoetigt).");
+      throw new Error("Invalid Auth Key (must be exactly 32 hex characters).");
     }
     fs.writeFileSync(AUTH_FILE, manual.toUpperCase() + "\n", "utf8");
-    console.log(`\nAuth-Key gespeichert in: ${AUTH_FILE}`);
+    console.log(`\nAuth Key saved to: ${AUTH_FILE}`);
     return Buffer.from(manual, "hex");
   } finally {
     rl.close();
@@ -127,12 +127,12 @@ async function loadAuthKey(cliKey, forceSetup) {
     raw = fs.readFileSync(AUTH_FILE, "utf8").trim();
   }
   if (!raw) {
-    console.log("Kein 'auth_key.txt' gefunden – starte Einrichtungsassistent...");
+    console.log("No 'auth_key.txt' found – starting setup wizard...");
     return runSetupWizard();
   }
   raw = raw.trim().replace(/^0x/i, "");
   if (!/^[0-9a-fA-F]{32}$/.test(raw)) {
-    throw new Error(`Auth-Key in auth_key.txt muss 32 Hex-Zeichen lang sein (gefunden: ${raw.length}).`);
+    throw new Error(`Auth Key in auth_key.txt must be 32 hex characters (found ${raw.length}).`);
   }
   return Buffer.from(raw, "hex");
 }
@@ -159,7 +159,7 @@ function isAmazfitPeripheral(peripheral, preferredAddress) {
 async function waitForPoweredOn() {
   if (noble.state === "poweredOn") return;
   await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Bluetooth-Adapter nicht bereit (Timeout).")), 10000);
+    const timer = setTimeout(() => reject(new Error("Bluetooth adapter not ready (timeout).")), 10000);
     const onState = (state) => {
       if (state === "poweredOn") {
         clearTimeout(timer);
@@ -206,15 +206,15 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(
-      "Verwendung: node index.js [Optionen]\n" +
-        "  --setup            Auth-Key ueber Zepp-Konto oder manuell einrichten\n" +
-        "  --key <hex>        32-stelligen Auth-Key direkt uebergeben\n" +
-        "  --address <mac>    Optionale MAC-Adresse der Uhr\n" +
-        "  --port <port>      Webserver-Port (Standard: 8765)\n" +
-        "  --log <datei.csv>  BPM-Werte in CSV-Datei mitschreiben\n" +
-        "  --alert-high <bpm> Warnung ab BPM >= Wert\n" +
-        "  --alert-low <bpm>  Warnung ab BPM <= Wert\n" +
-        "  --duration <sek>   Optional nach N Sekunden beenden\n"
+      "Usage: node index.js [options]\n" +
+        "  --setup            Configure Auth Key via Zepp account or manual input\n" +
+        "  --key <hex>        Pass 32-character hex Auth Key directly\n" +
+        "  --address <mac>    Optional watch MAC address\n" +
+        "  --port <port>      Web server port (default: 8765)\n" +
+        "  --log <file.csv>   Append BPM readings to a CSV file\n" +
+        "  --alert-high <bpm> Alert when BPM >= value\n" +
+        "  --alert-low <bpm>  Alert when BPM <= value\n" +
+        "  --duration <sec>   Optional: exit after N seconds\n"
     );
     return;
   }
@@ -231,7 +231,7 @@ async function main() {
     samples: 0,
     battery: null,
     connected: false,
-    status: "Initialisiere...",
+    status: "Initializing...",
     alert: null,
     alert_high: args.alertHigh,
     alert_low: args.alertLow,
@@ -245,7 +245,7 @@ async function main() {
     const exists = fs.existsSync(logPath) && fs.statSync(logPath).size > 0;
     csvStream = fs.createWriteStream(logPath, { flags: "a", encoding: "utf8" });
     if (!exists) csvStream.write("timestamp,bpm,battery_percent\n");
-    console.log(`CSV-Logging aktiv: ${logPath}`);
+    console.log(`CSV logging enabled: ${logPath}`);
   }
 
   const { server, broadcast } = createBpmServer({
@@ -255,9 +255,9 @@ async function main() {
     getHistory: () => history.slice(),
   });
 
-  console.log(`Live-Dashboard: http://localhost:${args.port}`);
-  console.log(`OBS-Overlay:    http://localhost:${args.port}/obs`);
-  console.log(`JSON-Endpunkt:  http://localhost:${args.port}/bpm\n`);
+  console.log(`Live Dashboard: http://localhost:${args.port}`);
+  console.log(`OBS Overlay:    http://localhost:${args.port}/obs`);
+  console.log(`JSON Endpoint:  http://localhost:${args.port}/bpm\n`);
 
   const setStatus = (status, connected = null) => {
     liveState.status = status;
@@ -282,9 +282,9 @@ async function main() {
     if (liveState.max_bpm === null || bpm > liveState.max_bpm) liveState.max_bpm = bpm;
 
     if (liveState.alert_high !== null && bpm >= liveState.alert_high) {
-      liveState.alert = `Puls hoch (${bpm} >= ${liveState.alert_high} BPM)`;
+      liveState.alert = `High heart rate (${bpm} >= ${liveState.alert_high} BPM)`;
     } else if (liveState.alert_low !== null && bpm <= liveState.alert_low) {
-      liveState.alert = `Puls niedrig (${bpm} <= ${liveState.alert_low} BPM)`;
+      liveState.alert = `Low heart rate (${bpm} <= ${liveState.alert_low} BPM)`;
     } else {
       liveState.alert = null;
     }
@@ -298,9 +298,9 @@ async function main() {
     }
 
     broadcast("bpm", { point, state: { ...liveState } });
-    const ts = new Date(nowMs).toLocaleTimeString("de-DE");
+    const ts = new Date(nowMs).toLocaleTimeString();
     const suffix = liveState.alert ? `  [!] ${liveState.alert}` : "";
-    console.log(`[${ts}] LIVE PULS: ${String(bpm).padStart(3, " ")} BPM${suffix}`);
+    console.log(`[${ts}] LIVE BPM: ${String(bpm).padStart(3, " ")} BPM${suffix}`);
   };
 
   let stopRequested = false;
@@ -308,7 +308,7 @@ async function main() {
   const shutdown = async () => {
     if (stopRequested) return;
     stopRequested = true;
-    console.log("\nBeende Live-Messung...");
+    console.log("\nStopping live stream...");
     if (activeCleanup) {
       try {
         await activeCleanup();
@@ -328,19 +328,19 @@ async function main() {
 
     let peripheral = null;
     try {
-      setStatus("Suche Amazfit GTR 3 Pro...", false);
-      console.log("Suche Amazfit GTR 3 Pro...");
+      setStatus("Scanning for Amazfit watch...", false);
+      console.log("Scanning for Amazfit watch...");
       peripheral = await findWatch(args.address, 8000);
       if (!peripheral) {
-        console.log("Uhr nicht gefunden (Bluetooth am iPhone aus?). Neuer Versuch in 3s...");
-        setStatus("Uhr nicht gefunden – warte...", false);
+        console.log("Watch not found (is phone Bluetooth turned off?). Retrying in 3s...");
+        setStatus("Watch not found – retrying...", false);
         await sleep(3000);
         continue;
       }
 
       const devName = peripheral.advertisement?.localName || "Amazfit";
-      console.log(`Gefunden: ${devName} (${peripheral.address}) – verbinde...`);
-      setStatus("Verbinde...", false);
+      console.log(`Found: ${devName} (${peripheral.address}) – connecting...`);
+      setStatus("Connecting...", false);
 
       let disconnected = false;
       const onDisc = () => {
@@ -350,8 +350,8 @@ async function main() {
 
       await peripheral.connectAsync();
       const mtu = peripheral.mtu || 23;
-      console.log(`Verbunden! (MTU=${mtu})`);
-      setStatus("Authentifiziere...", true);
+      console.log(`Connected! (MTU=${mtu})`);
+      setStatus("Authenticating...", true);
 
       const { characteristics } = await peripheral.discoverAllServicesAndCharacteristicsAsync();
       const findChar = (u) => characteristics.find((c) => normUuid(c.uuid) === u);
@@ -362,7 +362,7 @@ async function main() {
       const chChunkRead = findChar(UUID_CHUNK_READ);
 
       if (!chHrMeas || !chChunkWrite || !chChunkRead) {
-        throw new Error("Erforderliche BLE-Charakteristiken nicht gefunden.");
+        throw new Error("Required BLE characteristics not found.");
       }
 
       if (chBatt) {
@@ -370,7 +370,7 @@ async function main() {
           const bData = await chBatt.readAsync();
           if (bData && bData.length > 0) {
             setBattery(bData[0]);
-            console.log(`Akku: ${bData[0]}%`);
+            console.log(`Battery: ${bData[0]}%`);
           }
           chBatt.on("data", (d) => {
             if (d && d.length > 0) setBattery(d[0]);
@@ -424,11 +424,11 @@ async function main() {
             await sendChunks(ENDPOINT_AUTH, cmd, false);
           } else if (payload.length >= 3 && payload[0] === RESPONSE && payload[1] === 0x05 && payload[2] === SUCCESS) {
             clearTimeout(authTimeout);
-            console.log("Authentifizierung ERFOLGREICH!");
+            console.log("Authentication SUCCESSFUL!");
             resolveAuth();
           } else if (payload.length >= 3 && payload[0] === RESPONSE && payload[1] === 0x05 && payload[2] === 0x25) {
             clearTimeout(authTimeout);
-            rejectAuth(new Error("Auth-Key abgelehnt (Status 0x25) – bitte Auth-Key pruefen!"));
+            rejectAuth(new Error("Auth key rejected (status 0x25) – please check your Auth Key!"));
           }
         } else if (endpoint === ENDPOINT_HEARTRATE) {
           if (payload.length >= 2 && payload[0] === HR_CMD_REALTIME_ACK && payload[1] !== 0) {
@@ -444,7 +444,7 @@ async function main() {
         }
         if (result) {
           handlePayload(result.endpoint, result.payload).catch((err) => {
-            console.error("Payload-Fehler:", err.message);
+            console.error("Payload error:", err.message);
           });
         }
       });
@@ -468,13 +468,13 @@ async function main() {
         } catch (_) {}
       };
 
-      console.log("Starte Huami2021 ECDH-Authentifizierung...");
+      console.log("Starting Huami2021 ECDH authentication...");
       const sendPubkey = Buffer.concat([Buffer.from([0x04, 0x02, 0x00, 0x02]), pubEc]);
       await sendChunks(ENDPOINT_AUTH, sendPubkey, false);
       await authPromise;
 
-      setStatus("Live-Messung aktiv", true);
-      console.log("Aktiviere Live-Herzfrequenzsensor (0x001D START)... (Strg+C zum Beenden)\n");
+      setStatus("Live streaming active", true);
+      console.log("Enabling live heart rate sensor (0x001D START)... (Ctrl+C to stop)\n");
       await sendChunks(ENDPOINT_HEARTRATE, Buffer.from([HR_CMD_REALTIME_SET, HR_MODE_START]), false);
 
       let lastBattPoll = Date.now();
@@ -498,12 +498,12 @@ async function main() {
 
       if (deadline && Date.now() >= deadline) break;
       if (!stopRequested) {
-        console.log("Verbindung verloren – erneuter Versuch in 3 Sekunden...");
-        setStatus("Verbindung verloren – Reconnect in 3s...", false);
+        console.log("Connection lost – reconnecting in 3 seconds...");
+        setStatus("Connection lost – reconnecting in 3s...", false);
       }
     } catch (err) {
-      console.error(`Verbindungsfehler: ${err.message} – neuer Versuch in 3 Sekunden...`);
-      setStatus(`Warte auf Uhr (${err.message})...`, false);
+      console.error(`Connection error: ${err.message} – retrying in 3 seconds...`);
+      setStatus(`Waiting for watch (${err.message})...`, false);
       try {
         if (peripheral) await peripheral.disconnectAsync();
       } catch (_) {}
@@ -516,6 +516,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("FEHLER:", err.message);
+  console.error("ERROR:", err.message);
   process.exit(1);
 });

@@ -55,14 +55,14 @@ async function fetchZeppDevices(email, password) {
   });
 
   if (tokenRes.status !== 303) {
-    throw new Error(`Zepp-Login fehlgeschlagen (Status ${tokenRes.status}). E-Mail/Passwort pruefen.`);
+    throw new Error(`Zepp login failed (status ${tokenRes.status}). Please check your email/password.`);
   }
 
   const loc = tokenRes.headers.get("location");
-  if (!loc) throw new Error("Keine Redirect-URL von Zepp erhalten.");
+  if (!loc) throw new Error("No redirect URL received from Zepp.");
   const locUrl = new URL(loc);
   const accessToken = locUrl.searchParams.get("access");
-  if (!accessToken) throw new Error("Kein Access-Token in Zepp-Antwort gefunden.");
+  if (!accessToken) throw new Error("No access token found in Zepp response.");
 
   // Step 2: Login to obtain app_token & user_id
   const loginBody = new URLSearchParams({
@@ -96,7 +96,7 @@ async function fetchZeppDevices(email, password) {
   });
 
   if (!loginRes.ok) {
-    throw new Error(`Zepp Client-Login fehlgeschlagen (Status ${loginRes.status}).`);
+    throw new Error(`Zepp client login failed (status ${loginRes.status}).`);
   }
   const loginData = await loginRes.json();
   const tokenInfo = loginData.token_info || {};
@@ -104,7 +104,7 @@ async function fetchZeppDevices(email, password) {
   const loginToken = tokenInfo.login_token;
   const userId = tokenInfo.user_id;
   if (!appToken || !userId) {
-    throw new Error("Kein app_token/user_id von Zepp erhalten.");
+    throw new Error("Missing app_token or user_id in Zepp response.");
   }
 
   // Step 3: Fetch linked devices & auth keys
@@ -147,7 +147,7 @@ async function fetchZeppDevices(email, password) {
   });
 
   if (!devRes.ok) {
-    throw new Error(`Geraeteabruf fehlgeschlagen (Status ${devRes.status}).`);
+    throw new Error(`Failed to fetch devices (status ${devRes.status}).`);
   }
   const devData = await devRes.json();
   const items = devData.items || [];

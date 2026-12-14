@@ -2,12 +2,12 @@
 cd /d "%~dp0"
 where node >nul 2>nul
 if %errorlevel% neq 0 (
-  echo FEHLER: Node.js ist nicht installiert. Bitte von https://nodejs.org herunterladen.
+  echo ERROR: Node.js is not installed. Please download it from https://nodejs.org
   pause
   exit /b 1
 )
 if not exist "node_modules" (
-  echo Installiere Abhaengigkeiten...
+  echo Installing dependencies...
   call npm install --omit=dev
 )
 start "" http://localhost:8765

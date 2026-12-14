@@ -33,7 +33,7 @@ function createBpmServer({ webDir, port, getState, getHistory }) {
     const filePath = path.join(webDir, filename);
     if (!fs.existsSync(filePath)) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Datei nicht gefunden");
+      res.end("File not found");
       return;
     }
     const body = fs.readFileSync(filePath);

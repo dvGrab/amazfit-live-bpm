@@ -1,48 +1,49 @@
 # Amazfit GTR 3 Pro – Live BPM Monitor (Node.js)
 
-Lies die **Live-Herzfrequenz (BPM)** deiner **Amazfit GTR 3 Pro** (und kompatibler Zepp-OS-Uhren) direkt über einen Bluetooth-LE-Adapter am Windows-PC aus – komplett in **Node.js**, ohne Smartphone-Bridge.
+Stream **live heart rate (BPM)** from your **Amazfit GTR 3 Pro** (and compatible Zepp OS watches) directly to your Windows PC over Bluetooth Low Energy — built in pure **Node.js**, with no smartphone bridge required.
 
-Da die Amazfit GTR 3 Pro (Zepp OS 1.0) kein natives BLE „Heart Rate Push“ unterstützt, authentifiziert sich dieses Tool per **Huami 2021 ECDH-B163 + AES-128-ECB** direkt an der Uhr, aktiviert den optischen Sensor (`0x001D`) und streamt die Live-Werte in Echtzeit.
+Because the Amazfit GTR 3 Pro (Zepp OS 1.0) does not natively support standard BLE "Heart Rate Push", this tool authenticates directly with the watch using **Huami 2021 ECDH-B163 + AES-128-ECB**, activates the optical heart rate sensor (`0x001D`), and streams real-time BPM values.
 
 ---
 
 ## Features
 
-- **Direkte BLE-Verbindung** am PC (kein Android-Handy oder Drittanbieter-App nötig)
-- **Live-Web-Dashboard (`http://localhost:8765`)** mit:
-  - Echtzeit-Puls-Anzeige & synchron animiertem Herz
-  - **Live-Kurvendiagramm** (1 Min / 5 Min / Alle) inkl. Hover-Tooltip
-  - Puls-Zonen-Anzeige (*Ruhe*, *Normal*, *Fettverbrennung*, *Cardio*, *Peak*)
-  - Min / Ø / Max, Messdauer, Akku-Stand & Server-Sent Events (SSE)
-- **Transparentes OBS-Overlay (`http://localhost:8765/obs`)** für Streams & Recordings
-- **JSON-API (`http://localhost:8765/bpm` & `/history`)** für eigene Skripte
-- **Auto-Reconnect** bei Verbindungsabbruch
-- **CSV-Logging (`--log`)** & **Puls-Schwellenwert-Alerts (`--alert-high` / `--alert-low`)**
-- **Integrierter Auth-Key-Assistent** beim ersten Start (kein separates Tool nötig)
+- **Direct BLE Connection** on Windows PC (no Android phone or third-party bridge app needed)
+- **Modern Live Web Dashboard (`http://localhost:8765`)** featuring:
+  - Real-time BPM readout & beat-synced animated heart
+  - **Live Area/Line Chart** (`1m` / `5m` / `All`) with interactive hover tooltips
+  - Heart Rate Zones (*Rest*, *Normal / Light*, *Fat Burn*, *Cardio*, *Peak*)
+  - Min / Avg / Max stats, sample counter, uptime & live battery indicator
+  - Instant updates via **Server-Sent Events (SSE)**
+- **Transparent OBS Studio Overlay (`http://localhost:8765/obs`)** for streams & recordings
+- **JSON API (`http://localhost:8765/bpm` & `/history`)** for custom scripts or integrations
+- **Auto-Reconnect** on connection drops
+- **CSV Logging (`--log`)** & **Threshold Alerts (`--alert-high` / `--alert-low`)**
+- **Built-in Auth Key Setup Wizard** on first launch
 
 ---
 
-## Voraussetzungen
+## Prerequisites
 
-1. **Windows 10 / 11** mit Bluetooth-LE-Adapter (integriert oder USB-Dongle)
-2. **Node.js** (Version 20 oder neuer): [https://nodejs.org](https://nodejs.org)
-3. Ein **Zepp-Konto mit E-Mail & Passwort** (falls du dich in der Zepp-App bisher nur per Apple/Google angemeldet hast, kannst du in der Zepp-App unter *Profil → Einstellungen → Konto & Sicherheit* ein Passwort festlegen)
+1. **Windows 10 / 11** with a Bluetooth Low Energy (BLE) adapter (built-in or USB dongle)
+2. **Node.js** (v20 or newer): [https://nodejs.org](https://nodejs.org)
+3. A **Zepp account with email & password** (if you normally sign in via Apple/Google in the Zepp app, set a password under *Profile → Settings → Account & Security* in the Zepp app)
 
 ---
 
-## Installation & Start
+## Installation & Quick Start
 
-### Option A: Fertiges Release herunterladen (Empfohlen)
+### Option A: Download Pre-Packaged Release (Recommended)
 
-1. Lade die aktuelle **`amazfit-live-bpm-v1.0.0-win-x64.zip`** von der [Releases-Seite](../../releases) herunter und entpacke sie in einen beliebigen Ordner.
-2. **Bluetooth am Smartphone ausschalten** (damit die Uhr für den PC sichtbar ist).
-3. **Doppelklick auf `start_bpm.bat`** (oder `node index.js` im Terminal ausführen).
-4. Beim **ersten Start** öffnet sich automatisch der **Einrichtungsassistent**:
-   - Wähle **`1`**, gib deine Zepp-E-Mail und dein Zepp-Passwort ein – der 32-stellige Bluetooth Auth-Key wird automatisch abgerufen und lokal in `auth_key.txt` gespeichert.
-   - *(Alternativ wähle `2`, falls du den 32-stelligen Key bereits hast.)*
-5. Der Browser öffnet automatisch **`http://localhost:8765`** und zeigt deinen Puls live an!
+1. Download **`amazfit-live-bpm-v1.0.1-win-x64.zip`** from the [Releases page](../../releases) and extract it to any folder.
+2. **Turn off Bluetooth on your smartphone** (so the watch becomes discoverable to your PC).
+3. **Double-click `start_bpm.bat`** (or run `node index.js` in a terminal).
+4. On **first launch**, the setup wizard starts automatically:
+   - Choose **`1`** and enter your Zepp email & password — your 32-character Bluetooth Auth Key is fetched automatically and saved locally to `auth_key.txt`.
+   - *(Or choose **`2`** if you already have your 32-character hex key.)*
+5. Your browser opens **`http://localhost:8765`** showing your live heart rate and chart!
 
-### Option B: Aus dem Quellcode starten
+### Option B: Run from Source
 
 ```bash
 git clone https://github.com/dvGrab/amazfit-live-bpm.git
@@ -53,39 +54,39 @@ npm start
 
 ---
 
-## OBS Studio Overlay einrichten
+## OBS Studio Overlay
 
-1. Starte die App (`start_bpm.bat` oder `node index.js`).
-2. Füge in **OBS Studio** eine neue **Browser-Quelle** hinzu.
-3. URL: **`http://localhost:8765/obs`**
-4. Breite z. B. `260`, Höhe `90` – der Hintergrund ist automatisch transparent.
+1. Start the monitor (`start_bpm.bat` or `node index.js`).
+2. In **OBS Studio**, add a new **Browser** source.
+3. Set URL to **`http://localhost:8765/obs`**.
+4. Recommended size: `260 × 90` — the background is transparent by default.
 
 ---
 
-## CLI-Optionen
+## CLI Options
 
 ```text
-node index.js [Optionen]
-  --setup            Auth-Key neu über Zepp-Konto oder manuell einrichten
-  --key <hex>        32-stelligen Auth-Key direkt übergeben
-  --address <mac>    Optionale MAC-Adresse der Uhr (z. B. D6:DE:BF:AA:AB:DC)
-  --port <port>      Webserver-Port (Standard: 8765)
-  --log <datei.csv>  BPM-Werte in CSV-Datei mitschreiben
-  --alert-high <bpm> Warnung ab BPM >= Wert
-  --alert-low <bpm>  Warnung ab BPM <= Wert
-  --duration <sek>   Optional nach N Sekunden sauber beenden
+node index.js [options]
+  --setup            Configure Auth Key via Zepp account or manual input
+  --key <hex>        Pass 32-character hex Auth Key directly
+  --address <mac>    Optional watch MAC address (e.g. D6:DE:BF:AA:AB:DC)
+  --port <port>      Web server port (default: 8765)
+  --log <file.csv>   Append BPM readings to a CSV file
+  --alert-high <bpm> Trigger alert when BPM >= value
+  --alert-low <bpm>  Trigger alert when BPM <= value
+  --duration <sec>   Optional: exit cleanly after N seconds
 ```
 
-Beispiel mit CSV-Aufzeichnung und Puls-Warnung:
+Example with CSV logging and high-BPM alert:
 
 ```bash
-node index.js --log pulswerte.csv --alert-high 160
+node index.js --log heart_rate.csv --alert-high 160
 ```
 
 ---
 
-## Fehlerbehebung
+## Troubleshooting
 
-- **„Uhr nicht gefunden“:** Stelle sicher, dass Bluetooth auf deinem Smartphone (z. B. iPhone unter *Einstellungen → Bluetooth*) **komplett ausgeschaltet** ist. Solange die Uhr mit dem Handy verbunden ist, sendet sie kein BLE-Advertising für den PC.
-- **Keine BPM-Werte nach Verbindung:** Die Uhr muss fest am Handgelenk sitzen; der optische Sensor benötigt nach dem Start ca. 5–10 Sekunden für den ersten Messwert.
-- **„Auth-Key abgelehnt (0x25)“:** Starte `node index.js --setup` neu, um den aktuellen Auth-Key aus deinem Zepp-Konto abzurufen (nach einem Werksreset oder Neukoppeln ändert sich der Key).
+- **"Watch not found":** Make sure Bluetooth on your phone (e.g., iPhone *Settings → Bluetooth*) is **completely turned off**. While connected to your phone, the watch does not advertise over BLE to your PC.
+- **No BPM readings after connecting:** Wear the watch snugly on your wrist; the optical sensor takes ~5–10 seconds to lock onto your pulse.
+- **"Auth key rejected (0x25)":** Run `node index.js --setup` to fetch the latest key from your Zepp account (keys change after a factory reset or re-pairing).

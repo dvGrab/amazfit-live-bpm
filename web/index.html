@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -55,11 +55,7 @@
       border-radius: 18px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
 
     .dot {
       width: 10px;
@@ -69,20 +65,12 @@
       box-shadow: 0 0 12px var(--warn);
       transition: all 0.3s ease;
     }
-    .dot.connected {
-      background: var(--ok);
-      box-shadow: 0 0 14px var(--ok);
-    }
+    .dot.connected { background: var(--ok); box-shadow: 0 0 14px var(--ok); }
 
     .brand-title { font-size: 16px; font-weight: 650; letter-spacing: -0.2px; }
     .brand-sub { font-size: 12px; color: var(--muted); }
 
-    .pills {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .pills { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .pill {
       font-size: 12px;
@@ -112,15 +100,8 @@
     }
     .alert-banner.visible { display: flex; }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 860px) {
-      .grid { grid-template-columns: 1fr; }
-    }
+    .grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
 
     .panel {
       background: var(--surface);
@@ -131,14 +112,7 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
     }
 
-    .hero {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      overflow: hidden;
-    }
-
+    .hero { display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
     .hero::before {
       content: "";
       position: absolute;
@@ -150,11 +124,7 @@
       transition: background 0.4s ease;
     }
 
-    .hero-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; }
 
     .zone-badge {
       font-size: 12px;
@@ -193,9 +163,7 @@
       52% { transform: scale(1.16); }
     }
 
-    .bpm-display {
-      margin: 26px 0 22px;
-    }
+    .bpm-display { margin: 26px 0 22px; }
 
     .bpm-value {
       font-size: 88px;
@@ -234,20 +202,8 @@
     .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
     .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
-    .chart-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
+    .chart-panel { display: flex; flex-direction: column; gap: 14px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .chart-title { font-size: 15px; font-weight: 650; }
     .chart-sub { font-size: 12px; color: var(--muted); }
 
@@ -271,22 +227,10 @@
       cursor: pointer;
       transition: all 0.2s ease;
     }
-    .range-btn.active {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--text);
-    }
+    .range-btn.active { background: rgba(255, 255, 255, 0.12); color: var(--text); }
 
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      height: 290px;
-    }
-
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    .canvas-wrap { position: relative; width: 100%; height: 290px; }
+    canvas { width: 100%; height: 100%; display: block; }
 
     .tooltip {
       position: absolute;
@@ -318,12 +262,12 @@
         <div class="dot" id="statusDot"></div>
         <div>
           <div class="brand-title">Amazfit GTR 3 Pro · Live Monitor</div>
-          <div class="brand-sub" id="statusText">Verbinde...</div>
+          <div class="brand-sub" id="statusText">Connecting...</div>
         </div>
       </div>
       <div class="pills">
-        <span class="pill" id="batteryPill">Akku: --%</span>
-        <span class="pill" id="uptimePill">Laufzeit: 00:00</span>
+        <span class="pill" id="batteryPill">Battery: --%</span>
+        <span class="pill" id="uptimePill">Uptime: 00:00</span>
         <a class="pill" href="/obs" target="_blank">OBS Overlay &nearr;</a>
       </div>
     </div>
@@ -336,7 +280,7 @@
     <div class="grid">
       <div class="panel hero">
         <div class="hero-top">
-          <span class="zone-badge" id="zoneBadge">Bereit</span>
+          <span class="zone-badge" id="zoneBadge">Ready</span>
           <div class="heart-wrap">
             <svg class="heart-svg" id="heartSvg" viewBox="0 0 24 24">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -346,7 +290,7 @@
 
         <div class="bpm-display">
           <div class="bpm-value" id="bpmValue">--</div>
-          <div class="bpm-unit">Schl&auml;ge pro Minute (BPM)</div>
+          <div class="bpm-unit">Beats Per Minute (BPM)</div>
         </div>
 
         <div class="stats-mini">
@@ -355,7 +299,7 @@
             <div class="stat-val" id="minVal">--</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">&Oslash;</div>
+            <div class="stat-label">Avg</div>
             <div class="stat-val" id="avgVal">--</div>
           </div>
           <div class="stat-box">
@@ -368,13 +312,13 @@
       <div class="panel chart-panel">
         <div class="chart-header">
           <div>
-            <div class="chart-title">Herzfrequenz-Verlauf</div>
-            <div class="chart-sub" id="sampleCount">0 Messpunkte</div>
+            <div class="chart-title">Heart Rate History</div>
+            <div class="chart-sub" id="sampleCount">0 samples</div>
           </div>
           <div class="range-tabs">
-            <button class="range-btn" data-sec="60">1 Min</button>
-            <button class="range-btn active" data-sec="300">5 Min</button>
-            <button class="range-btn" data-sec="0">Alle</button>
+            <button class="range-btn" data-sec="60">1m</button>
+            <button class="range-btn active" data-sec="300">5m</button>
+            <button class="range-btn" data-sec="0">All</button>
           </div>
         </div>
         <div class="canvas-wrap">
@@ -385,8 +329,8 @@
     </div>
 
     <div class="footer-meta">
-      <span>Stream: Server-Sent Events (Echtzeit)</span>
-      <span id="lastUpdate">Letztes Update: --</span>
+      <span>Stream: Server-Sent Events (Real-time)</span>
+      <span id="lastUpdate">Last update: --</span>
     </div>
   </div>
 
@@ -426,12 +370,12 @@
     });
 
     function getZone(bpm) {
-      if (bpm === null || bpm === undefined) return { label: 'Warte auf Sensor', color: '#8b95a8', glow: 'rgba(139,149,168,0.2)' };
-      if (bpm < 60) return { label: 'Ruhe / Erholung', color: '#38bdf8', glow: 'rgba(56,189,248,0.28)' };
-      if (bpm < 100) return { label: 'Normal / Leicht', color: '#22c55e', glow: 'rgba(34,197,94,0.26)' };
-      if (bpm < 130) return { label: 'Fettverbrennung', color: '#f59e0b', glow: 'rgba(245,158,11,0.28)' };
+      if (bpm === null || bpm === undefined) return { label: 'Waiting for sensor', color: '#8b95a8', glow: 'rgba(139,149,168,0.2)' };
+      if (bpm < 60) return { label: 'Rest / Recovery', color: '#38bdf8', glow: 'rgba(56,189,248,0.28)' };
+      if (bpm < 100) return { label: 'Normal / Light', color: '#22c55e', glow: 'rgba(34,197,94,0.26)' };
+      if (bpm < 130) return { label: 'Fat Burn', color: '#f59e0b', glow: 'rgba(245,158,11,0.28)' };
       if (bpm < 160) return { label: 'Cardio', color: '#fb7185', glow: 'rgba(251,113,133,0.32)' };
-      return { label: 'Peak / Maximal', color: '#ef4444', glow: 'rgba(239,68,68,0.36)' };
+      return { label: 'Peak / Max', color: '#ef4444', glow: 'rgba(239,68,68,0.36)' };
     }
 
     function applyState(s) {
@@ -439,10 +383,10 @@
       if (s.started_at) startedAt = s.started_at;
 
       els.dot.classList.toggle('connected', Boolean(s.connected));
-      els.status.textContent = s.status || (s.connected ? 'Verbunden' : 'Getrennt');
+      els.status.textContent = s.status || (s.connected ? 'Connected' : 'Disconnected');
 
       if (s.battery !== null && s.battery !== undefined) {
-        els.battery.textContent = `Akku: ${s.battery}%`;
+        els.battery.textContent = `Battery: ${s.battery}%`;
         els.battery.classList.toggle('batt-low', s.battery <= 15);
       }
 
@@ -469,10 +413,10 @@
       els.min.textContent = s.min_bpm ?? '--';
       els.avg.textContent = s.avg_bpm ?? '--';
       els.max.textContent = s.max_bpm ?? '--';
-      els.samples.textContent = `${s.samples || 0} Messpunkte`;
+      els.samples.textContent = `${s.samples || 0} samples`;
 
       if (s.updated_at) {
-        els.lastUpdate.textContent = 'Letztes Update: ' + new Date(s.updated_at * 1000).toLocaleTimeString('de-DE');
+        els.lastUpdate.textContent = 'Last update: ' + new Date(s.updated_at * 1000).toLocaleTimeString();
       }
     }
 
@@ -480,7 +424,7 @@
       const diff = Math.max(0, Math.floor(Date.now() / 1000 - startedAt));
       const m = String(Math.floor(diff / 60)).padStart(2, '0');
       const sec = String(diff % 60).padStart(2, '0');
-      els.uptime.textContent = `Laufzeit: ${m}:${sec}`;
+      els.uptime.textContent = `Uptime: ${m}:${sec}`;
     }, 1000);
 
     function drawChart() {
@@ -509,7 +453,7 @@
         ctx.fillStyle = '#64748b';
         ctx.font = '13px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Warte auf erste Live-Messwerte...', w / 2, h / 2);
+        ctx.fillText('Waiting for live heart rate data...', w / 2, h / 2);
         plottedCoords = [];
         return;
       }
@@ -524,7 +468,6 @@
       const maxT = Math.max(now, visible[visible.length - 1].t);
       const spanT = Math.max(1000, maxT - minT);
 
-      // Horizontal grid lines
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
       ctx.lineWidth = 1;
       ctx.fillStyle = '#7c869a';
@@ -542,12 +485,11 @@
         ctx.fillText(String(val), pad.left - 8, y + 4);
       }
 
-      // Time axis labels
       ctx.textAlign = 'center';
       for (let i = 0; i <= 4; i++) {
         const t = minT + (spanT * i) / 4;
         const x = pad.left + (pw * i) / 4;
-        const label = new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const label = new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         ctx.fillText(label, x, h - 8);
       }
 
@@ -559,7 +501,6 @@
 
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff3b6b';
 
-      // Build smooth curve path
       function traceCurve() {
         ctx.beginPath();
         ctx.moveTo(plottedCoords[0].x, plottedCoords[0].y);
@@ -580,7 +521,6 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Gradient fill underneath
         ctx.lineTo(plottedCoords[plottedCoords.length - 1].x, pad.top + ph);
         ctx.lineTo(plottedCoords[0].x, pad.top + ph);
         ctx.closePath();
@@ -591,7 +531,6 @@
         ctx.fill();
       }
 
-      // Latest point pulse dot
       const last = plottedCoords[plottedCoords.length - 1];
       ctx.beginPath();
       ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
@@ -601,7 +540,6 @@
       ctx.strokeStyle = accent;
       ctx.stroke();
 
-      // Hover highlight
       if (hoverIdx !== null && plottedCoords[hoverIdx]) {
         const hp = plottedCoords[hoverIdx];
         ctx.beginPath();
@@ -631,7 +569,7 @@
       if (bestDist < 36) {
         hoverIdx = best;
         const hp = plottedCoords[best];
-        const tStr = new Date(hp.p.t).toLocaleTimeString('de-DE');
+        const tStr = new Date(hp.p.t).toLocaleTimeString();
         els.tooltip.textContent = `${hp.p.bpm} BPM · ${tStr}`;
         els.tooltip.style.left = `${hp.x}px`;
         els.tooltip.style.top = `${hp.y}px`;
@@ -673,7 +611,7 @@
       });
       es.onerror = () => {
         els.dot.classList.remove('connected');
-        els.status.textContent = 'Verbindung zum lokalen Server unterbrochen...';
+        els.status.textContent = 'Connection to local server lost...';
       };
     }
 

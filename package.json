@@ -1,6 +1,6 @@
 {
   "name": "amazfit-live-bpm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Live Heart Rate (BPM) Monitor, Web Dashboard & OBS Overlay for Amazfit GTR 3 Pro (Zepp OS) via Bluetooth LE in Node.js",
   "main": "index.js",
   "scripts": {
