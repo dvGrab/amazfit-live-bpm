@@ -4,7 +4,40 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 
-function createBpmServer({ webDir, port, getState, getHistory }) {
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > 64 * 1024) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (err) {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function createBpmServer({
+  webDir,
+  port,
+  getState,
+  getHistory,
+  onZeppSetup,
+  onManualSetup,
+  onUpdateSettings,
+}) {
   const sseClients = new Set();
 
   function broadcast(eventName, payload) {
@@ -45,8 +78,51 @@ function createBpmServer({ webDir, port, getState, getHistory }) {
     res.end(body);
   }
 
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
     const route = (req.url || "/").split("?")[0];
+
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      });
+      res.end();
+      return;
+    }
+
+    if (req.method === "POST" && route === "/api/setup/zepp") {
+      try {
+        const body = await readJsonBody(req);
+        const result = await onZeppSetup(body);
+        sendJson(res, 200, result);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err.message });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && route === "/api/setup/manual") {
+      try {
+        const body = await readJsonBody(req);
+        const result = await onManualSetup(body);
+        sendJson(res, 200, result);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err.message });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && route === "/api/settings") {
+      try {
+        const body = await readJsonBody(req);
+        const result = await onUpdateSettings(body);
+        sendJson(res, 200, result);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err.message });
+      }
+      return;
+    }
 
     if (route === "/bpm") {
       sendJson(res, 200, getState());

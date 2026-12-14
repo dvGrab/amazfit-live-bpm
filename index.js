@@ -5,7 +5,7 @@
  * Connects directly via Bluetooth Low Energy (@stoprocent/noble),
  * authenticates using Huami 2021 ECDH-B163 + AES-128-ECB,
  * forces the live optical heart rate sensor, and serves a real-time
- * Web Dashboard (/), OBS Overlay (/obs), SSE (/events), and JSON (/bpm).
+ * Web Dashboard & Setup UI (/), OBS Overlay (/obs), SSE (/events), and JSON (/bpm).
  */
 
 const fs = require("fs");
@@ -39,6 +39,7 @@ const SUCCESS = 0x01;
 const BASE_DIR = process.pkg ? path.dirname(process.execPath) : __dirname;
 const WEB_DIR = path.join(__dirname, "web");
 const AUTH_FILE = path.join(BASE_DIR, "auth_key.txt");
+const ADDR_FILE = path.join(BASE_DIR, "watch_address.txt");
 
 function parseArgs(argv) {
   const args = {
@@ -72,7 +73,7 @@ function ask(rl, question) {
   return new Promise((resolve) => rl.question(question, resolve));
 }
 
-async function runSetupWizard() {
+async function runCliSetupWizard() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
     console.log("\n=== Amazfit GTR 3 Pro – First-Time Setup ===");
@@ -102,6 +103,7 @@ async function runSetupWizard() {
         throw new Error("No valid 32-character Auth Key found for this device.");
       }
       fs.writeFileSync(AUTH_FILE, picked.authKey + "\n", "utf8");
+      if (picked.mac) fs.writeFileSync(ADDR_FILE, picked.mac + "\n", "utf8");
       console.log(`\nAuth Key saved to: ${AUTH_FILE}`);
       return Buffer.from(picked.authKey, "hex");
     }
@@ -118,23 +120,26 @@ async function runSetupWizard() {
   }
 }
 
-async function loadAuthKey(cliKey, forceSetup) {
-  if (forceSetup) {
-    return runSetupWizard();
-  }
+function tryLoadAuthKey(cliKey) {
   let raw = cliKey || process.env.AMAZFIT_AUTH_KEY;
   if (!raw && fs.existsSync(AUTH_FILE)) {
     raw = fs.readFileSync(AUTH_FILE, "utf8").trim();
   }
-  if (!raw) {
-    console.log("No 'auth_key.txt' found – starting setup wizard...");
-    return runSetupWizard();
-  }
+  if (!raw) return null;
   raw = raw.trim().replace(/^0x/i, "");
   if (!/^[0-9a-fA-F]{32}$/.test(raw)) {
-    throw new Error(`Auth Key in auth_key.txt must be 32 hex characters (found ${raw.length}).`);
+    return null;
   }
   return Buffer.from(raw, "hex");
+}
+
+function loadSavedAddress(cliAddress) {
+  if (cliAddress) return cliAddress.trim();
+  if (fs.existsSync(ADDR_FILE)) {
+    const saved = fs.readFileSync(ADDR_FILE, "utf8").trim();
+    if (saved) return saved;
+  }
+  return null;
 }
 
 function normUuid(u) {
@@ -207,7 +212,7 @@ async function main() {
   if (args.help) {
     console.log(
       "Usage: node index.js [options]\n" +
-        "  --setup            Configure Auth Key via Zepp account or manual input\n" +
+        "  --setup            Run interactive terminal setup wizard\n" +
         "  --key <hex>        Pass 32-character hex Auth Key directly\n" +
         "  --address <mac>    Optional watch MAC address\n" +
         "  --port <port>      Web server port (default: 8765)\n" +
@@ -219,7 +224,8 @@ async function main() {
     return;
   }
 
-  const secretKey = await loadAuthKey(args.key, args.setup);
+  let secretKey = args.setup ? await runCliSetupWizard() : tryLoadAuthKey(args.key);
+  let watchAddress = loadSavedAddress(args.address);
 
   const history = [];
   let bpmSum = 0;
@@ -231,7 +237,9 @@ async function main() {
     samples: 0,
     battery: null,
     connected: false,
-    status: "Initializing...",
+    needs_setup: !secretKey,
+    watch_address: watchAddress,
+    status: secretKey ? "Initializing..." : "Setup required – open Web UI",
     alert: null,
     alert_high: args.alertHigh,
     alert_low: args.alertLow,
@@ -248,11 +256,100 @@ async function main() {
     console.log(`CSV logging enabled: ${logPath}`);
   }
 
+  let wakeResolver = null;
+  let forceReconnect = false;
+  let activeCleanup = null;
+
+  const triggerWake = (reconnect = false) => {
+    if (reconnect) forceReconnect = true;
+    if (wakeResolver) {
+      const r = wakeResolver;
+      wakeResolver = null;
+      r();
+    }
+  };
+
+  const waitForWake = (ms) =>
+    new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        wakeResolver = null;
+        resolve();
+      }, ms);
+      wakeResolver = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+
+  const applyCredentials = async (hexKey, macAddress) => {
+    const cleanKey = hexKey.trim().replace(/^0x/i, "").toUpperCase();
+    if (!/^[0-9A-F]{32}$/.test(cleanKey)) {
+      throw new Error("Auth Key must be exactly 32 hexadecimal characters.");
+    }
+    fs.writeFileSync(AUTH_FILE, cleanKey + "\n", "utf8");
+    secretKey = Buffer.from(cleanKey, "hex");
+
+    if (macAddress && macAddress.trim()) {
+      watchAddress = macAddress.trim().toUpperCase();
+      fs.writeFileSync(ADDR_FILE, watchAddress + "\n", "utf8");
+    } else if (!macAddress && fs.existsSync(ADDR_FILE)) {
+      watchAddress = null;
+      fs.unlinkSync(ADDR_FILE);
+    }
+
+    liveState.needs_setup = false;
+    liveState.watch_address = watchAddress;
+    liveState.status = "Credentials saved – connecting...";
+    broadcast("state", { ...liveState });
+    console.log("Auth Key updated via Web UI. Connecting to watch...");
+    triggerWake(true);
+  };
+
   const { server, broadcast } = createBpmServer({
     webDir: WEB_DIR,
     port: args.port,
     getState: () => ({ ...liveState }),
     getHistory: () => history.slice(),
+    onZeppSetup: async ({ email, password, mac }) => {
+      if (!email || !password) {
+        throw new Error("Please enter both your Zepp email and password.");
+      }
+      const devices = await fetchZeppDevices(email.trim(), password);
+      if (!devices || devices.length === 0) {
+        throw new Error("No linked watches found in your Zepp account.");
+      }
+      const validDevices = devices.filter((d) => d.authKey && d.authKey.length === 32);
+      if (validDevices.length === 0) {
+        throw new Error("No valid Auth Key was returned for your account.");
+      }
+      if (validDevices.length > 1 && !mac) {
+        return {
+          ok: true,
+          selectDevice: true,
+          devices: validDevices.map((d) => ({
+            mac: d.mac,
+            active: d.active,
+            authKey: d.authKey,
+          })),
+        };
+      }
+      const picked = mac
+        ? validDevices.find((d) => d.mac.toUpperCase() === mac.toUpperCase()) || validDevices[0]
+        : validDevices.find((d) => d.active) || validDevices[0];
+      await applyCredentials(picked.authKey, picked.mac);
+      return { ok: true, mac: picked.mac };
+    },
+    onManualSetup: async ({ authKey, address }) => {
+      if (!authKey) throw new Error("Please enter a 32-character hex Auth Key.");
+      await applyCredentials(authKey, address || null);
+      return { ok: true };
+    },
+    onUpdateSettings: async ({ alertHigh, alertLow }) => {
+      liveState.alert_high = alertHigh !== null && alertHigh !== "" && !Number.isNaN(Number(alertHigh)) ? Number(alertHigh) : null;
+      liveState.alert_low = alertLow !== null && alertLow !== "" && !Number.isNaN(Number(alertLow)) ? Number(alertLow) : null;
+      broadcast("state", { ...liveState });
+      return { ok: true, alert_high: liveState.alert_high, alert_low: liveState.alert_low };
+    },
   });
 
   console.log(`Live Dashboard: http://localhost:${args.port}`);
@@ -304,10 +401,10 @@ async function main() {
   };
 
   let stopRequested = false;
-  let activeCleanup = null;
   const shutdown = async () => {
     if (stopRequested) return;
     stopRequested = true;
+    triggerWake(false);
     console.log("\nStopping live stream...");
     if (activeCleanup) {
       try {
@@ -326,15 +423,23 @@ async function main() {
   while (!stopRequested) {
     if (deadline && Date.now() >= deadline) break;
 
+    if (!secretKey) {
+      setStatus("Setup required – configure in Web UI", false);
+      console.log(`Waiting for Auth Key setup at http://localhost:${args.port} ...`);
+      await waitForWake(60000);
+      continue;
+    }
+
+    forceReconnect = false;
     let peripheral = null;
     try {
       setStatus("Scanning for Amazfit watch...", false);
       console.log("Scanning for Amazfit watch...");
-      peripheral = await findWatch(args.address, 8000);
+      peripheral = await findWatch(watchAddress, 8000);
       if (!peripheral) {
         console.log("Watch not found (is phone Bluetooth turned off?). Retrying in 3s...");
         setStatus("Watch not found – retrying...", false);
-        await sleep(3000);
+        await waitForWake(3000);
         continue;
       }
 
@@ -428,7 +533,7 @@ async function main() {
             resolveAuth();
           } else if (payload.length >= 3 && payload[0] === RESPONSE && payload[1] === 0x05 && payload[2] === 0x25) {
             clearTimeout(authTimeout);
-            rejectAuth(new Error("Auth key rejected (status 0x25) – please check your Auth Key!"));
+            rejectAuth(new Error("Auth key rejected (status 0x25) – please update your Auth Key in Setup!"));
           }
         } else if (endpoint === ENDPOINT_HEARTRATE) {
           if (payload.length >= 2 && payload[0] === HR_CMD_REALTIME_ACK && payload[1] !== 0) {
@@ -478,10 +583,10 @@ async function main() {
       await sendChunks(ENDPOINT_HEARTRATE, Buffer.from([HR_CMD_REALTIME_SET, HR_MODE_START]), false);
 
       let lastBattPoll = Date.now();
-      while (!stopRequested && !disconnected) {
+      while (!stopRequested && !disconnected && !forceReconnect) {
         if (deadline && Date.now() >= deadline) break;
         await sleep(1000);
-        if (disconnected || stopRequested) break;
+        if (disconnected || stopRequested || forceReconnect) break;
         await sendChunks(ENDPOINT_HEARTRATE, Buffer.from([HR_CMD_REALTIME_SET, HR_MODE_CONTINUE]), false);
         if (chBatt && Date.now() - lastBattPoll >= 120000) {
           lastBattPoll = Date.now();
@@ -497,7 +602,7 @@ async function main() {
       peripheral.off("disconnect", onDisc);
 
       if (deadline && Date.now() >= deadline) break;
-      if (!stopRequested) {
+      if (!stopRequested && !forceReconnect) {
         console.log("Connection lost – reconnecting in 3 seconds...");
         setStatus("Connection lost – reconnecting in 3s...", false);
       }
@@ -509,7 +614,7 @@ async function main() {
       } catch (_) {}
     }
 
-    if (!stopRequested) await sleep(3000);
+    if (!stopRequested && !forceReconnect) await waitForWake(3000);
   }
 
   await shutdown();

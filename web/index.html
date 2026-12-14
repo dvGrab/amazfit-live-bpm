@@ -8,6 +8,7 @@
     :root {
       --bg: #07090f;
       --surface: rgba(18, 22, 34, 0.72);
+      --surface-solid: #121622;
       --surface-border: rgba(255, 255, 255, 0.08);
       --text: #f3f6fc;
       --muted: #8b95a8;
@@ -81,10 +82,13 @@
       border: 1px solid var(--surface-border);
       color: var(--muted);
       text-decoration: none;
+      cursor: pointer;
       transition: all 0.2s ease;
+      font-family: inherit;
     }
-    .pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.2); }
+    .pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.22); }
     .pill.batt-low { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+    .pill.setup-needed { color: #fde68a; border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.16); }
 
     .alert-banner {
       display: none;
@@ -253,6 +257,149 @@
       color: var(--muted);
       padding: 0 6px;
     }
+
+    /* Setup & Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 490px;
+      background: var(--surface-solid);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 26px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--surface-border);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .modal-close:hover { color: var(--text); }
+
+    .tip-box {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 10px 13px;
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(7, 9, 15, 0.7);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .field-hint { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff3b6b, #e11d48);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .msg-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .msg-box.err { display: block; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .msg-box.ok { display: block; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
+
+    .device-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .device-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--surface-border);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .device-item:hover { border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -269,6 +416,7 @@
         <span class="pill" id="batteryPill">Battery: --%</span>
         <span class="pill" id="uptimePill">Uptime: 00:00</span>
         <a class="pill" href="/obs" target="_blank">OBS Overlay &nearr;</a>
+        <button class="pill" id="setupBtn" type="button">&#9881; Setup / Settings</button>
       </div>
     </div>
 
@@ -334,12 +482,82 @@
     </div>
   </div>
 
+  <!-- Setup & Settings Modal -->
+  <div class="modal-backdrop" id="setupModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Watch Setup &amp; Settings</div>
+        <button class="modal-close" id="closeModalBtn" type="button">&times;</button>
+      </div>
+
+      <div class="tip-box">
+        <strong>Before connecting:</strong> Turn <strong>off</strong> Bluetooth on your smartphone (e.g., iPhone <em>Settings &rarr; Bluetooth</em>) so your watch becomes discoverable to your PC.
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="zepp" type="button">Zepp Login</button>
+        <button class="tab-btn" data-tab="manual" type="button">Manual Key</button>
+        <button class="tab-btn" data-tab="alerts" type="button">Alerts</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-zepp">
+        <form id="zeppForm">
+          <div class="field">
+            <label for="zeppEmail">Zepp Account Email</label>
+            <input id="zeppEmail" type="email" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="zeppPassword">Zepp Password</label>
+            <input id="zeppPassword" type="password" placeholder="Your Zepp password" required />
+            <div class="field-hint">
+              Using Apple or Google Sign-In in the Zepp app? Set a password in the Zepp app under <em>Profile &rarr; Settings &rarr; Account &amp; Security</em>. Your credentials are only sent to Zepp to fetch your BLE Auth Key locally.
+            </div>
+          </div>
+          <div id="devicePicker" class="device-list" style="display:none;"></div>
+          <button class="btn-primary" id="zeppSubmitBtn" type="submit">Fetch Auth Key &amp; Connect</button>
+        </form>
+        <div class="msg-box" id="zeppMsg"></div>
+      </div>
+
+      <div class="tab-pane" id="tab-manual">
+        <form id="manualForm">
+          <div class="field">
+            <label for="manualKey">32-Character Hex Auth Key</label>
+            <input id="manualKey" type="text" placeholder="e.g. 20667F9DC8EC599B5B9F5922C8A4B7AD" maxlength="34" required />
+          </div>
+          <div class="field">
+            <label for="manualAddress">Watch MAC Address (optional)</label>
+            <input id="manualAddress" type="text" placeholder="Leave blank for auto-scan (e.g. D6:DE:BF:AA:AB:DC)" />
+          </div>
+          <button class="btn-primary" type="submit">Save Key &amp; Connect</button>
+        </form>
+        <div class="msg-box" id="manualMsg"></div>
+      </div>
+
+      <div class="tab-pane" id="tab-alerts">
+        <form id="alertsForm">
+          <div class="field">
+            <label for="alertHighInput">High BPM Alert (optional)</label>
+            <input id="alertHighInput" type="number" min="40" max="240" placeholder="e.g. 160" />
+          </div>
+          <div class="field">
+            <label for="alertLowInput">Low BPM Alert (optional)</label>
+            <input id="alertLowInput" type="number" min="25" max="150" placeholder="e.g. 45" />
+          </div>
+          <button class="btn-primary" type="submit">Save Alert Settings</button>
+        </form>
+        <div class="msg-box" id="alertsMsg"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const els = {
       dot: document.getElementById('statusDot'),
       status: document.getElementById('statusText'),
       battery: document.getElementById('batteryPill'),
       uptime: document.getElementById('uptimePill'),
+      setupBtn: document.getElementById('setupBtn'),
       alertBanner: document.getElementById('alertBanner'),
       alertText: document.getElementById('alertText'),
       zone: document.getElementById('zoneBadge'),
@@ -352,6 +570,8 @@
       lastUpdate: document.getElementById('lastUpdate'),
       canvas: document.getElementById('hrChart'),
       tooltip: document.getElementById('tooltip'),
+      modal: document.getElementById('setupModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
     };
 
     let points = [];
@@ -359,6 +579,125 @@
     let startedAt = Date.now() / 1000;
     let hoverIdx = null;
     let plottedCoords = [];
+    let autoOpenedSetup = false;
+
+    // Modal & tabs
+    function openModal() { els.modal.classList.add('open'); }
+    function closeModal() { els.modal.classList.remove('open'); }
+    els.setupBtn.addEventListener('click', openModal);
+    els.closeModalBtn.addEventListener('click', closeModal);
+    els.modal.addEventListener('click', (e) => { if (e.target === els.modal) closeModal(); });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function showMsg(id, text, isErr) {
+      const box = document.getElementById(id);
+      box.textContent = text;
+      box.className = 'msg-box ' + (isErr ? 'err' : 'ok');
+    }
+
+    // Zepp Login Setup
+    document.getElementById('zeppForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('zeppSubmitBtn');
+      const email = document.getElementById('zeppEmail').value.trim();
+      const password = document.getElementById('zeppPassword').value;
+      const picker = document.getElementById('devicePicker');
+      picker.style.display = 'none';
+      picker.innerHTML = '';
+      btn.disabled = true;
+      btn.textContent = 'Fetching Auth Key...';
+      document.getElementById('zeppMsg').className = 'msg-box';
+
+      try {
+        const res = await fetch('/api/setup/zepp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Setup failed');
+
+        if (data.selectDevice && Array.isArray(data.devices)) {
+          picker.style.display = 'flex';
+          data.devices.forEach(dev => {
+            const item = document.createElement('div');
+            item.className = 'device-item';
+            item.innerHTML = `<span><strong>${dev.mac}</strong></span><span>${dev.active ? 'Active' : 'Inactive'} &rarr;</span>`;
+            item.addEventListener('click', async () => {
+              const r2 = await fetch('/api/setup/zepp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, mac: dev.mac }),
+              });
+              const d2 = await r2.json();
+              if (!r2.ok || !d2.ok) {
+                showMsg('zeppMsg', d2.error || 'Failed to save device', true);
+                return;
+              }
+              showMsg('zeppMsg', `Saved key for ${dev.mac}! Connecting to watch...`, false);
+              setTimeout(closeModal, 1000);
+            });
+            picker.appendChild(item);
+          });
+          showMsg('zeppMsg', 'Multiple watches found — click the one you want to connect.', false);
+        } else {
+          showMsg('zeppMsg', `Auth Key saved (${data.mac || 'auto'})! Connecting to watch...`, false);
+          setTimeout(closeModal, 1000);
+        }
+      } catch (err) {
+        showMsg('zeppMsg', err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Fetch Auth Key & Connect';
+      }
+    });
+
+    // Manual Key Setup
+    document.getElementById('manualForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const authKey = document.getElementById('manualKey').value.trim();
+      const address = document.getElementById('manualAddress').value.trim();
+      try {
+        const res = await fetch('/api/setup/manual', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ authKey, address }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Invalid key');
+        showMsg('manualMsg', 'Auth Key saved! Connecting to watch...', false);
+        setTimeout(closeModal, 1000);
+      } catch (err) {
+        showMsg('manualMsg', err.message, true);
+      }
+    });
+
+    // Alert settings
+    document.getElementById('alertsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertHigh = document.getElementById('alertHighInput').value;
+      const alertLow = document.getElementById('alertLowInput').value;
+      try {
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ alertHigh, alertLow }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to save');
+        showMsg('alertsMsg', 'Alert thresholds updated.', false);
+      } catch (err) {
+        showMsg('alertsMsg', err.message, true);
+      }
+    });
 
     document.querySelectorAll('.range-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -384,6 +723,22 @@
 
       els.dot.classList.toggle('connected', Boolean(s.connected));
       els.status.textContent = s.status || (s.connected ? 'Connected' : 'Disconnected');
+      els.setupBtn.classList.toggle('setup-needed', Boolean(s.needs_setup));
+
+      if (s.needs_setup && !autoOpenedSetup) {
+        autoOpenedSetup = true;
+        openModal();
+      }
+
+      if (s.watch_address && !document.getElementById('manualAddress').value) {
+        document.getElementById('manualAddress').value = s.watch_address;
+      }
+      if (s.alert_high !== null && s.alert_high !== undefined && !document.getElementById('alertHighInput').value) {
+        document.getElementById('alertHighInput').value = s.alert_high;
+      }
+      if (s.alert_low !== null && s.alert_low !== undefined && !document.getElementById('alertLowInput').value) {
+        document.getElementById('alertLowInput').value = s.alert_low;
+      }
 
       if (s.battery !== null && s.battery !== undefined) {
         els.battery.textContent = `Battery: ${s.battery}%`;

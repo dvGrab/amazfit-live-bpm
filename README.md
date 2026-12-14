@@ -35,13 +35,12 @@ Because the Amazfit GTR 3 Pro (Zepp OS 1.0) does not natively support standard B
 
 ### Option A: Download Pre-Packaged Release (Recommended)
 
-1. Download **`amazfit-live-bpm-v1.0.1-win-x64.zip`** from the [Releases page](../../releases) and extract it to any folder.
+1. Download **`amazfit-live-bpm-v1.1.0-win-x64.zip`** from the [Releases page](../../releases) and extract it to any folder.
 2. **Turn off Bluetooth on your smartphone** (so the watch becomes discoverable to your PC).
 3. **Double-click `start_bpm.bat`** (or run `node index.js` in a terminal).
-4. On **first launch**, the setup wizard starts automatically:
-   - Choose **`1`** and enter your Zepp email & password — your 32-character Bluetooth Auth Key is fetched automatically and saved locally to `auth_key.txt`.
-   - *(Or choose **`2`** if you already have your 32-character hex key.)*
-5. Your browser opens **`http://localhost:8765`** showing your live heart rate and chart!
+4. Your browser opens **`http://localhost:8765`** automatically. On **first launch**, the **Web Setup UI** opens right in your browser:
+   - Sign in with your **Zepp email & password** to fetch your 32-character Bluetooth Auth Key automatically (or paste it manually).
+   - Once saved, the monitor immediately connects to your watch and streams live BPM!
 
 ### Option B: Run from Source
 
