@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Amazfit GTR 3 Pro · Live Heart Rate Monitor</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --surface: rgba(18, 22, 34, 0.72);
+      --surface-border: rgba(255, 255, 255, 0.08);
+      --text: #f3f6fc;
+      --muted: #8b95a8;
+      --accent: #ff3b6b;
+      --accent-glow: rgba(255, 59, 107, 0.28);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(255, 59, 107, 0.14), transparent 60%),
+        radial-gradient(800px 500px at 90% 110%, rgba(56, 189, 248, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--surface-border);
+      border-radius: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 12px var(--warn);
+      transition: all 0.3s ease;
+    }
+    .dot.connected {
+      background: var(--ok);
+      box-shadow: 0 0 14px var(--ok);
+    }
+
+    .brand-title { font-size: 16px; font-weight: 650; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+
+    .pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--surface-border);
+      color: var(--muted);
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.2); }
+    .pill.batt-low { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
+
+    .alert-banner {
+      display: none;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      font-size: 14px;
+      font-weight: 600;
+      align-items: center;
+      gap: 10px;
+    }
+    .alert-banner.visible { display: flex; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--surface-border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -40% -20% auto auto;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+      pointer-events: none;
+      transition: background 0.4s ease;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .zone-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--surface-border);
+      color: var(--accent);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .heart-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 59, 107, 0.12);
+      border: 1px solid rgba(255, 59, 107, 0.25);
+    }
+
+    .heart-svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--accent);
+      animation: beat 1s infinite ease-in-out;
+      transform-origin: center;
+    }
+
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      18% { transform: scale(1.25); }
+      35% { transform: scale(1.04); }
+      52% { transform: scale(1.16); }
+    }
+
+    .bpm-display {
+      margin: 26px 0 22px;
+    }
+
+    .bpm-value {
+      font-size: 88px;
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -3px;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 30%, #b8c2d6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .bpm-unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .stats-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--surface-border);
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .chart-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chart-title { font-size: 15px; font-weight: 650; }
+    .chart-sub { font-size: 12px; color: var(--muted); }
+
+    .range-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .range-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .range-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: rgba(11, 14, 22, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+      transform: translate(-50%, -115%);
+      white-space: nowrap;
+    }
+
+    .footer-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="dot" id="statusDot"></div>
+        <div>
+          <div class="brand-title">Amazfit GTR 3 Pro · Live Monitor</div>
+          <div class="brand-sub" id="statusText">Verbinde...</div>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill" id="batteryPill">Akku: --%</span>
+        <span class="pill" id="uptimePill">Laufzeit: 00:00</span>
+        <a class="pill" href="/obs" target="_blank">OBS Overlay &nearr;</a>
+      </div>
+    </div>
+
+    <div class="alert-banner" id="alertBanner">
+      <span>&#9888;&#65039;</span>
+      <span id="alertText"></span>
+    </div>
+
+    <div class="grid">
+      <div class="panel hero">
+        <div class="hero-top">
+          <span class="zone-badge" id="zoneBadge">Bereit</span>
+          <div class="heart-wrap">
+            <svg class="heart-svg" id="heartSvg" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="bpm-display">
+          <div class="bpm-value" id="bpmValue">--</div>
+          <div class="bpm-unit">Schl&auml;ge pro Minute (BPM)</div>
+        </div>
+
+        <div class="stats-mini">
+          <div class="stat-box">
+            <div class="stat-label">Min</div>
+            <div class="stat-val" id="minVal">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">&Oslash;</div>
+            <div class="stat-val" id="avgVal">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Max</div>
+            <div class="stat-val" id="maxVal">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel chart-panel">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Herzfrequenz-Verlauf</div>
+            <div class="chart-sub" id="sampleCount">0 Messpunkte</div>
+          </div>
+          <div class="range-tabs">
+            <button class="range-btn" data-sec="60">1 Min</button>
+            <button class="range-btn active" data-sec="300">5 Min</button>
+            <button class="range-btn" data-sec="0">Alle</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="hrChart"></canvas>
+          <div class="tooltip" id="tooltip"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-meta">
+      <span>Stream: Server-Sent Events (Echtzeit)</span>
+      <span id="lastUpdate">Letztes Update: --</span>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      dot: document.getElementById('statusDot'),
+      status: document.getElementById('statusText'),
+      battery: document.getElementById('batteryPill'),
+      uptime: document.getElementById('uptimePill'),
+      alertBanner: document.getElementById('alertBanner'),
+      alertText: document.getElementById('alertText'),
+      zone: document.getElementById('zoneBadge'),
+      heart: document.getElementById('heartSvg'),
+      bpm: document.getElementById('bpmValue'),
+      min: document.getElementById('minVal'),
+      avg: document.getElementById('avgVal'),
+      max: document.getElementById('maxVal'),
+      samples: document.getElementById('sampleCount'),
+      lastUpdate: document.getElementById('lastUpdate'),
+      canvas: document.getElementById('hrChart'),
+      tooltip: document.getElementById('tooltip'),
+    };
+
+    let points = [];
+    let windowSec = 300;
+    let startedAt = Date.now() / 1000;
+    let hoverIdx = null;
+    let plottedCoords = [];
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        windowSec = Number(btn.dataset.sec);
+        drawChart();
+      });
+    });
+
+    function getZone(bpm) {
+      if (bpm === null || bpm === undefined) return { label: 'Warte auf Sensor', color: '#8b95a8', glow: 'rgba(139,149,168,0.2)' };
+      if (bpm < 60) return { label: 'Ruhe / Erholung', color: '#38bdf8', glow: 'rgba(56,189,248,0.28)' };
+      if (bpm < 100) return { label: 'Normal / Leicht', color: '#22c55e', glow: 'rgba(34,197,94,0.26)' };
+      if (bpm < 130) return { label: 'Fettverbrennung', color: '#f59e0b', glow: 'rgba(245,158,11,0.28)' };
+      if (bpm < 160) return { label: 'Cardio', color: '#fb7185', glow: 'rgba(251,113,133,0.32)' };
+      return { label: 'Peak / Maximal', color: '#ef4444', glow: 'rgba(239,68,68,0.36)' };
+    }
+
+    function applyState(s) {
+      if (!s) return;
+      if (s.started_at) startedAt = s.started_at;
+
+      els.dot.classList.toggle('connected', Boolean(s.connected));
+      els.status.textContent = s.status || (s.connected ? 'Verbunden' : 'Getrennt');
+
+      if (s.battery !== null && s.battery !== undefined) {
+        els.battery.textContent = `Akku: ${s.battery}%`;
+        els.battery.classList.toggle('batt-low', s.battery <= 15);
+      }
+
+      if (s.alert) {
+        els.alertText.textContent = s.alert;
+        els.alertBanner.classList.add('visible');
+      } else {
+        els.alertBanner.classList.remove('visible');
+      }
+
+      const z = getZone(s.bpm);
+      document.documentElement.style.setProperty('--accent', z.color);
+      document.documentElement.style.setProperty('--accent-glow', z.glow);
+      els.zone.textContent = z.label;
+
+      if (s.bpm !== null && s.bpm !== undefined) {
+        els.bpm.textContent = s.bpm;
+        const beatSec = Math.max(0.32, 60 / Math.max(40, s.bpm));
+        els.heart.style.animationDuration = beatSec.toFixed(2) + 's';
+      } else {
+        els.bpm.textContent = '--';
+      }
+
+      els.min.textContent = s.min_bpm ?? '--';
+      els.avg.textContent = s.avg_bpm ?? '--';
+      els.max.textContent = s.max_bpm ?? '--';
+      els.samples.textContent = `${s.samples || 0} Messpunkte`;
+
+      if (s.updated_at) {
+        els.lastUpdate.textContent = 'Letztes Update: ' + new Date(s.updated_at * 1000).toLocaleTimeString('de-DE');
+      }
+    }
+
+    setInterval(() => {
+      const diff = Math.max(0, Math.floor(Date.now() / 1000 - startedAt));
+      const m = String(Math.floor(diff / 60)).padStart(2, '0');
+      const sec = String(diff % 60).padStart(2, '0');
+      els.uptime.textContent = `Laufzeit: ${m}:${sec}`;
+    }, 1000);
+
+    function drawChart() {
+      const canvas = els.canvas;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const now = Date.now();
+      const visible = windowSec > 0
+        ? points.filter(p => p.t >= now - windowSec * 1000)
+        : points;
+
+      const pad = { top: 18, right: 16, bottom: 28, left: 42 };
+      const pw = w - pad.left - pad.right;
+      const ph = h - pad.top - pad.bottom;
+
+      if (visible.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Warte auf erste Live-Messwerte...', w / 2, h / 2);
+        plottedCoords = [];
+        return;
+      }
+
+      const bpms = visible.map(p => p.bpm);
+      let minY = Math.floor((Math.min(...bpms) - 6) / 5) * 5;
+      let maxY = Math.ceil((Math.max(...bpms) + 6) / 5) * 5;
+      if (maxY - minY < 20) { minY -= 10; maxY += 10; }
+      minY = Math.max(30, minY);
+
+      const minT = windowSec > 0 ? now - windowSec * 1000 : visible[0].t;
+      const maxT = Math.max(now, visible[visible.length - 1].t);
+      const spanT = Math.max(1000, maxT - minT);
+
+      // Horizontal grid lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#7c869a';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'right';
+
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const val = Math.round(minY + ((maxY - minY) * i) / steps);
+        const y = pad.top + ph - (ph * i) / steps;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(String(val), pad.left - 8, y + 4);
+      }
+
+      // Time axis labels
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) {
+        const t = minT + (spanT * i) / 4;
+        const x = pad.left + (pw * i) / 4;
+        const label = new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        ctx.fillText(label, x, h - 8);
+      }
+
+      plottedCoords = visible.map(p => ({
+        x: pad.left + ((p.t - minT) / spanT) * pw,
+        y: pad.top + ph - ((p.bpm - minY) / (maxY - minY)) * ph,
+        p
+      }));
+
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff3b6b';
+
+      // Build smooth curve path
+      function traceCurve() {
+        ctx.beginPath();
+        ctx.moveTo(plottedCoords[0].x, plottedCoords[0].y);
+        for (let i = 0; i < plottedCoords.length - 1; i++) {
+          const curr = plottedCoords[i];
+          const next = plottedCoords[i + 1];
+          const midX = (curr.x + next.x) / 2;
+          ctx.bezierCurveTo(midX, curr.y, midX, next.y, next.x, next.y);
+        }
+      }
+
+      if (plottedCoords.length > 1) {
+        traceCurve();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = accent;
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Gradient fill underneath
+        ctx.lineTo(plottedCoords[plottedCoords.length - 1].x, pad.top + ph);
+        ctx.lineTo(plottedCoords[0].x, pad.top + ph);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ph);
+        grad.addColorStop(0, accent + '44');
+        grad.addColorStop(1, accent + '00');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // Latest point pulse dot
+      const last = plottedCoords[plottedCoords.length - 1];
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+
+      // Hover highlight
+      if (hoverIdx !== null && plottedCoords[hoverIdx]) {
+        const hp = plottedCoords[hoverIdx];
+        ctx.beginPath();
+        ctx.moveTo(hp.x, pad.top);
+        ctx.lineTo(hp.x, pad.top + ph);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(hp.x, hp.y, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.fill();
+      }
+    }
+
+    els.canvas.addEventListener('mousemove', (e) => {
+      if (plottedCoords.length === 0) return;
+      const rect = els.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      let best = 0;
+      let bestDist = Infinity;
+      plottedCoords.forEach((c, idx) => {
+        const d = Math.abs(c.x - mx);
+        if (d < bestDist) { bestDist = d; best = idx; }
+      });
+      if (bestDist < 36) {
+        hoverIdx = best;
+        const hp = plottedCoords[best];
+        const tStr = new Date(hp.p.t).toLocaleTimeString('de-DE');
+        els.tooltip.textContent = `${hp.p.bpm} BPM · ${tStr}`;
+        els.tooltip.style.left = `${hp.x}px`;
+        els.tooltip.style.top = `${hp.y}px`;
+        els.tooltip.style.display = 'block';
+      } else {
+        hoverIdx = null;
+        els.tooltip.style.display = 'none';
+      }
+      drawChart();
+    });
+
+    els.canvas.addEventListener('mouseleave', () => {
+      hoverIdx = null;
+      els.tooltip.style.display = 'none';
+      drawChart();
+    });
+
+    window.addEventListener('resize', drawChart);
+
+    function connectSSE() {
+      const es = new EventSource('/events');
+      es.addEventListener('init', (e) => {
+        const data = JSON.parse(e.data);
+        points = Array.isArray(data.history) ? data.history : [];
+        applyState(data);
+        drawChart();
+      });
+      es.addEventListener('bpm', (e) => {
+        const data = JSON.parse(e.data);
+        if (data.point) {
+          points.push(data.point);
+          if (points.length > 1800) points.shift();
+        }
+        applyState(data.state);
+        drawChart();
+      });
+      es.addEventListener('state', (e) => {
+        applyState(JSON.parse(e.data));
+      });
+      es.onerror = () => {
+        els.dot.classList.remove('connected');
+        els.status.textContent = 'Verbindung zum lokalen Server unterbrochen...';
+      };
+    }
+
+    connectSSE();
+    setInterval(drawChart, 2000);
+  </script>
+</body>
+</html>

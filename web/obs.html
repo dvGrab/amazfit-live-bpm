@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Amazfit GTR 3 Pro · OBS Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+    }
+    .hud {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 20px;
+      border-radius: 18px;
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .heart {
+      width: 30px;
+      height: 30px;
+      fill: #ff3b6b;
+      animation: beat 1s infinite ease-in-out;
+      filter: drop-shadow(0 0 8px rgba(255, 59, 107, 0.6));
+    }
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      20% { transform: scale(1.24); }
+      40% { transform: scale(1.04); }
+    }
+    .bpm {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+    }
+    .unit {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.65);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-left: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <svg class="heart" id="heart" viewBox="0 0 24 24">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+    </svg>
+    <div>
+      <span class="bpm" id="bpm">--</span>
+      <span class="unit">BPM</span>
+    </div>
+  </div>
+  <script>
+    const bpmEl = document.getElementById('bpm');
+    const heartEl = document.getElementById('heart');
+    const es = new EventSource('/events');
+    function update(s) {
+      if (!s) return;
+      if (s.bpm !== null && s.bpm !== undefined) {
+        bpmEl.textContent = s.bpm;
+        heartEl.style.animationDuration = Math.max(0.32, 60 / Math.max(40, s.bpm)).toFixed(2) + 's';
+      } else {
+        bpmEl.textContent = '--';
+      }
+    }
+    es.addEventListener('init', e => update(JSON.parse(e.data)));
+    es.addEventListener('bpm', e => update(JSON.parse(e.data).state));
+    es.addEventListener('state', e => update(JSON.parse(e.data)));
+  </script>
+</body>
+</html>
